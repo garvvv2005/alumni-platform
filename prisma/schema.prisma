@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String             @id @default(cuid())
+  name               String
+  email              String             @unique
+  password           String?
+  role               String             @default("STUDENT") // ADMIN, ALUMNI, STUDENT
+  profileImage       String?
+  isVerified         Boolean            @default(false)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  
+  alumniProfile      AlumniProfile?
+  studentProfile     StudentProfile?
+  jobsPosted         Job[]
+  eventsOrganized    Event[]
+  mentorshipsAsMentor MentorshipRequest[] @relation("MentorRequests")
+  mentorshipsAsStudent MentorshipRequest[] @relation("StudentRequests")
+  notifications      Notification[]
+}
+
+model AlumniProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  graduationYear     Int?
+  department         String?
+  currentCompany     String?
+  jobTitle           String?
+  industry           String?
+  skills             String?  // Comma-separated or serialized JSON
+  location           String?
+  bio                String?
+  linkedInProfile    String?
+  isMentorAvailable  Boolean  @default(false)
+}
+
+model StudentProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course             String?
+  department         String?
+  graduationYear     Int?
+  skills             String?
+  interests          String?
+  careerGoals        String?
+}
+
+model Job {
+  id                 String   @id @default(cuid())
+  title              String
+  company            String
+  description        String
+  location           String?
+  jobType            String?  // FULL_TIME, PART_TIME, INTERNSHIP
+  requiredSkills     String?
+  applicationDeadline DateTime?
+  postedById         String
+  postedBy           User     @relation(fields: [postedById], references: [id], onDelete: Cascade)
+  createdAt          DateTime @default(now())
+}
+
+model Event {
+  id                 String   @id @default(cuid())
+  title              String
+  description        String
+  date               DateTime
+  location           String?
+  organizerId        String
+  organizer          User     @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  createdAt          DateTime @default(now())
+}
+
+model MentorshipRequest {
+  id                 String   @id @default(cuid())
+  studentId          String
+  student            User     @relation("StudentRequests", fields: [studentId], references: [id], onDelete: Cascade)
+  mentorId           String
+  mentor             User     @relation("MentorRequests", fields: [mentorId], references: [id], onDelete: Cascade)
+  message            String?
+  status             String   @default("PENDING") // PENDING, ACCEPTED, REJECTED, COMPLETED
+  createdAt          DateTime @default(now())
+}
+
+model Notification {
+  id                 String   @id @default(cuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title              String
+  message            String
+  type               String   // SYSTEM, MENTORSHIP, EVENT, JOB
+  isRead             Boolean  @default(false)
+  createdAt          DateTime @default(now())
+}
